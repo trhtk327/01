@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>משחק סדר לחשים</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: radial-gradient(circle, #141e30, #243b55);
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  margin-top: 20px;
+}
+
+#status {
+  font-size: 18px;
+  margin: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 140px);
+  gap: 20px;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.btn {
+  padding: 30px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 18px;
+  background: linear-gradient(145deg, #6a11cb, #2575fc);
+  transition: 0.2s;
+  user-select: none;
+}
+
+.btn:hover {
+  transform: scale(1.05);
+}
+
+.btn.active {
+  background: gold;
+  color: black;
+}
+
+button {
+  margin-top: 25px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #ffb703;
+  font-weight: bold;
+}
+
+</style>
+</head>
+<body>
+
+<h1>⚡ משחק סדר לחשים</h1>
+<p id="status">לחץ על התחל כדי להתחיל</p>
+
+<div class="grid">
+  <div class="btn" onclick="press(0)">קסם אדום</div>
+  <div class="btn" onclick="press(1)">קסם כחול</div>
+  <div class="btn" onclick="press(2)">קסם ירוק</div>
+  <div class="btn" onclick="press(3)">קסם סגול</div>
+</div>
+
+<button onclick="startGame()">התחל משחק</button>
+
+<script>
+
+let sequence = [];
+let player = [];
+let level = 0;
+
+function playSound(type) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  if (type === 'correct') osc.frequency.value = 800;
+  else if (type === 'wrong') osc.frequency.value = 200;
+  else osc.frequency.value = 500;
+
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+  osc.stop(ctx.currentTime + 0.3);
+}
+
+function startGame() {
+  sequence = [];
+  player = [];
+  level = 0;
+  nextRound();
+}
+
+function nextRound() {
+  player = [];
+  level++;
+  document.getElementById('status').innerText = "שלב " + level;
+
+  sequence.push(Math.floor(Math.random() * 4));
+  showSequence();
+}
+
+function showSequence() {
+  let i = 0;
+
+  const interval = setInterval(() => {
+    highlight(sequence[i]);
+    playSound('show');
+    i++;
+
+    if (i >= sequence.length) clearInterval(interval);
+  }, 700);
+}
+
+function highlight(index) {
+  const buttons = document.querySelectorAll('.btn');
+  buttons[index].classList.add('active');
+  setTimeout(() => buttons[index].classList.remove('active'), 300);
+}
+
+function press(index) {
+  player.push(index);
+
+  const current = player.length - 1;
+
+  playSound('press');
+
+  if (player[current] !== sequence[current]) {
+    playSound('wrong');
+    document.getElementById('status').innerText = "טעות! נסה שוב מההתחלה";
+    sequence = [];
+    return;
+  }
+
+  if (player.length === sequence.length) {
+    playSound('correct');
+    setTimeout(nextRound, 1000);
+  }
+}
+
+</script>
+
+</body>
+</html>
